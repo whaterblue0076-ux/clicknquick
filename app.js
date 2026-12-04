@@ -272,7 +272,7 @@ function initProductPage(){
   const id = window.CQ_PRODUCT_ID;
   if (!id) return;
   const product = PRODUCTS.find(p => p.id === id);
-  if (!product) return;
+  if (!product) { location.replace("index.html"); return; }   // product was removed: send the visitor to the homepage
   const offer = resolveOffer(product, window.CQ_STORE_TYPE);
   const shown = offer ? offer.product : product;
   const store = offer ? offer.store : null;
@@ -400,8 +400,21 @@ function initContactForm(){
   });
 }
 
+/* ============ AFFILIATE DISCLOSURE in every footer (required by Amazon Associates) ============ */
+function injectFooterDisclosure(){
+  document.querySelectorAll("footer .container").forEach(c => {
+    if (c.querySelector(".footer-disclosure")) return;
+    const p = document.createElement("p");
+    p.className = "footer-disclosure";
+    p.style.cssText = "margin:12px 0 0;font-size:.76rem;opacity:.85;";
+    p.textContent = "As an Amazon Associate I earn from qualifying purchases. We may also earn commissions from Daraz and AliExpress links.";
+    c.appendChild(p);
+  });
+}
+
 /* ============ INIT (runs on every page) ============ */
 document.addEventListener('DOMContentLoaded', () => {
+  injectFooterDisclosure();
   initMobileNav();
   initContactForm();
   renderCategoryCards();   // homepage "Shop by Category" (no-op if not present)
