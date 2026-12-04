@@ -18,6 +18,15 @@ function sortPinnedFirst(list){
   return [...pinned, ...rest];
 }
 
+/* Random order for the homepage: a new shuffle on every visit (stable while the page stays open). */
+window.CQ_SEED = Math.floor(Math.random() * 4294967296);
+function cqRand(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffled(list){
+  const r = cqRand(window.CQ_SEED), a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
 /* ============ WISHLIST (saved locally in the visitor's browser) ============ */
 function getWishlist(){
   try { return JSON.parse(localStorage.getItem('cq_wishlist') || '[]'); } catch(e){ return []; }
@@ -142,13 +151,13 @@ function renderRow(containerId, products){
   wireWishButtons(el);
 }
 function renderCuratedRows(){
-  renderRow('trendingRow', PRODUCTS.filter(p => p.badge === "Trending"));
-  renderRow('popularRow', PRODUCTS.filter(p => p.rating >= 4.5));
+  renderRow('trendingRow', shuffled(PRODUCTS.filter(p => p.badge === "Trending")));
+  renderRow('popularRow', shuffled(PRODUCTS.filter(p => p.rating >= 4.5)));
   renderRow('bestDealsRow', PRODUCTS.filter(p => {
     const offer = resolveOffer(p, window.CQ_STORE_TYPE);
     return offer && offer.store.verified !== false && offer.store.oldPrice;
   }));
-  renderRow("recentRow", PRODUCTS.slice(0, 5));
+  renderRow("recentRow", PRODUCTS.slice().sort((x, y) => (y.addedOrder || 0) - (x.addedOrder || 0)).slice(0, 8));
 }
 
 /* ============ HOMEPAGE: "Browse All Deals" grid + filter pills ============ */
@@ -159,7 +168,7 @@ function renderProducts(filter){
   if (filter === 'all') list = PRODUCTS;
   else if (filter === 'best-deals') list = PRODUCTS.filter(p => { const o = resolveOffer(p, window.CQ_STORE_TYPE); return o && o.store.verified !== false && o.store.oldPrice; });
   else list = PRODUCTS.filter(p => p.category === filter);
-  list = sortPinnedFirst(list);
+  list = sortPinnedFirst(shuffled(list));
   list = dedupeByOffer(list, p => resolveOffer(p, window.CQ_STORE_TYPE));
   grid.innerHTML = '';
   if(list.length === 0){ grid.innerHTML = `<div class="empty-state">No products in this category yet — check back soon!</div>`; return; }
