@@ -394,18 +394,34 @@ function initMobileNav(){
   navToggle.addEventListener('click', () => mainNav.classList.toggle('open'));
 }
 
-/* ============ CONTACT FORM (contact.html only) ============ */
+/* ============ CONTACT FORM (contact.html only) — sends the message to our inbox through Formspree ============ */
+const CQ_FORM_URL = "https://formspree.io/f/mvkroknq";
 function initContactForm(){
   const form = document.getElementById('contactForm');
   if (!form) return;
-  form.addEventListener('submit', function(e){
+  const btn = form.querySelector('button[type="submit"]');
+  const note = document.createElement('p');
+  note.setAttribute('role', 'status');
+  note.style.cssText = "margin:10px 0 0;font-size:.9rem;font-weight:600;display:none;";
+  form.appendChild(note);
+  const say = (text, ok) => { note.textContent = text; note.style.color = ok ? "#1d7a46" : "#b3261e"; note.style.display = "block"; };
+  form.addEventListener('submit', async function(e){
     e.preventDefault();
-    const name = document.getElementById('name').value;
-    const email = document.getElementById('email').value;
-    const message = document.getElementById('message').value;
-    const subject = encodeURIComponent('Message from ' + name + ' via ClicknQuick');
-    const body = encodeURIComponent(message + '\n\nFrom: ' + name + ' (' + email + ')');
-    window.location.href = `mailto:clickquick320@gmail.com?subject=${subject}&body=${body}`;
+    const data = {
+      name: document.getElementById('name').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      message: document.getElementById('message').value.trim(),
+      _subject: 'Message from ' + document.getElementById('name').value.trim() + ' via ClicknQuick'
+    };
+    btn.disabled = true; const label = btn.textContent; btn.textContent = "Sending…"; note.style.display = "none";
+    try {
+      const res = await fetch(CQ_FORM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) });
+      if (res.ok) { form.reset(); say("Thank you! Your message has been sent. We usually reply within 24–48 hours.", true); }
+      else { say("Sorry, the message could not be sent. Please email us directly at clickquick320@gmail.com.", false); }
+    } catch (err) {
+      say("Sorry, the message could not be sent. Please check your internet or email us directly at clickquick320@gmail.com.", false);
+    }
+    btn.disabled = false; btn.textContent = label;
   });
 }
 
